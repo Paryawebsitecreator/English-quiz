@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Quiz</title>
+    <style>
+        :root { --primary: #4a6fa5; --primary-dark: #354f77; --success: #2ec4b6; --error: #e71d36; --background: #f4f7f6; --surface: #ffffff; --text: #2b2d42; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background-color: var(--background); color: var(--text); padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .quiz-container { background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); width: 100%; max-width: 600px; padding: 30px; }
+        h1 { text-align: center; color: var(--primary-dark); margin-bottom: 20px; font-size: 24px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .grid-select { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin-top: 20px; }
+        button { background-color: var(--primary); color: white; border: none; padding: 12px; font-size: 16px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; }
+        button:hover { background-color: var(--primary-dark); }
+        .quiz-header { display: flex; justify-content: space-between; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--background); font-weight: 600; color: var(--primary); }
+        .question-text { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .options-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .option-item { background: var(--background); padding: 14px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; font-weight: 500; }
+        .option-item:hover { border-color: var(--primary); background: #eef3f8; }
+        .option-item.correct { background-color: #d4edda; border-color: var(--success); color: #155724; }
+        .option-item.wrong { background-color: #f8d7da; border-color: var(--error); color: #721c24; }
+        .option-item.disabled { pointer-events: none; }
+        .footer-controls { margin-top: 20px; display: flex; justify-content: flex-end; }
+        .results-card { text-align: center; padding: 20px 0; }
+        .score-big { font-size: 48px; font-weight: bold; color: var(--primary); margin: 15px 0; }
+    </style>
+</head>
+<body>
+<div class="quiz-container">
+    <div id="start-screen" class="screen active">
+        <h1>English Proficiency Quiz</h1>
+        <p style="text-align: center; color: #666;">Select your grade level to test your English skills. Questions get harder with every grade level!</p>
+        <div class="grid-select">
+            <button onclick="startQuiz(6)">Grade 6</button>
+            <button onclick="startQuiz(7)">Grade 7</button>
+            <button onclick="startQuiz(8)">Grade 8</button>
+            <button onclick="startQuiz(9)">Grade 9</button>
+            <button onclick="startQuiz(10)">Grade 10</button>
+            <button onclick="startQuiz(11)">Grade 11</button>
+            <button onclick="startQuiz(12)">Grade 12</button>
+        </div>
+    </div>
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <span id="display-grade">Grade Quiz</span>
+            <span id="progress-text">Question 1/3</span>
+        </div>
+        <div class="question-text" id="question-field">Loading...</div>
+        <ul class="options-list" id="options-field"></ul>
+        <div class="footer-controls"><button id="next-btn" style="display: none;" onclick="nextQuestion()">Next</button></div>
+    </div>
+    <div id="result-screen" class="screen">
+        <div class="results-card">
+            <h1>Quiz Completed!</h1>
+            <div class="score-big"><span id="score-display">0</span> / 3</div>
+            <p id="feedback-display" style="margin-bottom: 20px; font-size: 18px;"></p>
+            <button onclick="restartQuiz()">Try Another Grade</button>
+        </div>
+    </div>
+</div>
+<script>
+    const quizDatabase = {
+        6: [
+            { q: "Identify the pronoun: 'They went to the market early.'", options: ["went", "They", "market"], correct: 1 },
+            { q: "Which word is a synonym for 'gigantic'?", options: ["Tiny", "Huge", "Heavy"], correct: 1 },
+            { q: "What is the antonym of 'ancient'?", options: ["Old", "Modern", "Historic"], correct: 1 }
+        ],
+        7: [
+            { q: "Identify the sentence type: 'Although it was raining, we still walked.'", options: ["Simple", "Compound", "Complex"], correct: 2 },
+            { q: "Identify the adverb: 'She gracefully danced across the stage.'", options: ["gracefully", "danced", "stage"], correct: 0 },
+            { q: "What is the meaning of the idiom 'piece of cake'?", options: ["Something easy", "A dessert", "An expensive item"], correct: 0 }
+        ],
+        8: [
+            { q: "What figurative language is used here: 'The wind whispered.'", options: ["Simile", "Metaphor", "Personification"], correct: 2 },
+            { q: "Identify the independent clause: 'When the bell rings, you may leave.'", options: ["When the bell rings", "you may leave", "the bell rings"], correct: 1 },
+            { q: "What does the root word 'chrono' mean?", options: ["Space", "Sound", "Time"], correct: 2 }
+        ],
+        9: [
+            { q: "What is the active voice of: 'The novel was written by the author.'", options: ["The author wrote the novel.", "The author writes the novel.", "Writing the novel was done."], correct: 0 },
+            { q: "Which word is a synonym for 'benevolent'?", options: ["Cruel", "Kind", "Wealthy"], correct: 1 },
+            { q: "Identify the error: 'Sailing down the river, a deer was seen by Sarah.'", options: ["Subject-verb agreement", "Dangling modifier", "Incorrect tense"], correct: 1 }
+        ],
+        10: [
+            { q: "What is an extended metaphor that stretches across an entire poem called?", options: ["Alliteration", "Conceit", "Oxymoron"], correct: 1 },
+            { q: "Which word defines 'the literal, dictionary definition of a word'?", options: ["Connotation", "Denotation", "Syntax"], correct: 1 },
+            { q: "What literary device is present in the phrase 'deafening silence'?", options: ["Euphemism", "Oxymoron", "Paradox"], correct: 1 }
+        ],
+        11: [
+            { q: "Which option best describes 'Rhetoric'?", options: ["The history of language.", "The art of persuasive speaking or writing.", "A syntax error."], correct: 1 },
+            { q: "What does the term 'Anachronism' mean?", options: ["Something placed out of its proper historical time.", "A word that sounds like what it represents.", "A character flaw."], correct: 0 },
+            { q: "Identify the vocabulary word meaning 'extremely bold, daring, or reckless':", options: ["Audacious", "Prudent", "Meticulous"], correct: 0 }
+        ],
+        12: [
+            { q: "What is 'soliloquy' in dramatic literature?", options: ["A conversation between characters.", "A speech where a character relates thoughts aloud alone.", "The final resolution."], correct: 1 },
+            { q: "Select the definition of 'ephemeral':", options: ["Lasting for a very short time", "Deeply philosophical", "Structurally complex"], correct: 0 },
+            { q: "Which rhetorical strategy appeals directly to logic, facts, and rational data?", options: ["Pathos", "Ethos", "Logos"], correct: 2 }
+        ]
+    };
+
+    let currentGrade = 6, currentQuestionIndex = 0, score = 0, selectedQuestions = [];
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startQuiz(grade) {
+        currentGrade = grade; currentQuestionIndex = 0; score = 0;
+        selectedQuestions = quizDatabase[grade];
+        document.getElementById('display-grade').innerText = `Grade ${grade} Quiz`;
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('progress-text').innerText = `Question ${currentQuestionIndex + 1}/${selectedQuestions.length}`;
+        const cq = selectedQuestions[currentQuestionIndex];
+        document.getElementById('question-field').innerText = cq.q;
+        const of = document.getElementById('options-field');
+        of.innerHTML = '';
+        cq.options.forEach((opt, idx) => {
+            const li = document.createElement('li');
+            li.className = 'option-item'; li.innerText = opt;
+            li.onclick = () => selectOption(li, idx);
+            of.appendChild(li);
+        });
+    }
+
+    function selectOption(li, idx) {
+        const cq = selectedQuestions[currentQuestionIndex];
+        document.querySelectorAll('.option-item').forEach((item, i) => {
+            item.classList.add('disabled');
+            if (i === cq.correct) item.classList.add('correct');
+        });
+        if (idx !== cq.correct) li.classList.add('wrong');
+        else score++;
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < selectedQuestions.length) loadQuestion();
+        else finishQuiz();
+    }
+
+    function finishQuiz() {
+        document.getElementById('score-display').innerText = score;
+        const fb = document.getElementById('feedback-display');
+        fb.innerText = score === 3 ? "Perfect score!" : score >= 1 ? "Good job!" : "Keep practicing!";
+        showScreen('result-screen');
+    }
+
+    function restartQuiz() { showScreen('start-screen'); }
+</script>
+</body>
+</html>
